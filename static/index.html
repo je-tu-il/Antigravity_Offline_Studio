@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Antigravity Offline Studio</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app" class="app-layout">
+        <!-- BARRE LATÉRALE (SIDEBAR) -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="brand">
+                    <div class="brand-icon">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                            <polyline points="2 17 12 22 22 17"></polyline>
+                            <polyline points="2 12 12 17 22 12"></polyline>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="brand-title">Antigravity</div>
+                        <div class="brand-subtitle">Offline Studio</div>
+                    </div>
+                </div>
+                <div class="offline-pill" title="Mode Hors-Ligne Actif">
+                    <span class="status-dot"></span> Hors-ligne
+                </div>
+            </div>
+
+            <!-- RECHERCHE, PROJETS & FILTRES -->
+            <div class="sidebar-search-box">
+                <!-- RECHERCHE -->
+                <div class="search-input-wrapper">
+                    <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" id="searchInput" placeholder="Rechercher une session...">
+                    <button id="clearSearchBtn" class="clear-search-btn" title="Effacer">&times;</button>
+                </div>
+
+                <!-- SÉLECTEURS DE FILTRE & TRI -->
+                <div class="filters-row">
+                    <div class="select-wrapper">
+                        <span class="select-prefix">⚡ Tri :</span>
+                        <select id="sortSelect" class="custom-select" title="Trier les sessions">
+                            <option value="pinned_first">📌 Épinglées d'abord</option>
+                            <option value="date_desc">🕒 Plus récentes</option>
+                            <option value="date_asc">🕒 Plus anciennes</option>
+                            <option value="project_asc">📁 Par Projet (A-Z)</option>
+                            <option value="steps_desc">🔢 Plus d'étapes</option>
+                        </select>
+                    </div>
+                    <div class="layout-toggle-group">
+                        <button id="btnGroupProjects" class="layout-btn active" title="Vue Arborescence par Projet (dossiers dépliables)">
+                            📁 Projets
+                        </button>
+                        <button id="btnFlatList" class="layout-btn" title="Vue Liste plate continue">
+                            📄 Liste
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ONGLETS DE CATÉGORIES -->
+                <div class="sidebar-filter-tabs">
+                    <button class="filter-tab active" data-filter="all" id="tabAll">Toutes (<span id="totalCount">0</span>)</button>
+                    <button class="filter-tab" data-filter="pinned" id="tabPinned">Épinglées (<span id="pinnedCount">0</span>)</button>
+                    <button class="filter-tab" data-filter="artifacts" id="tabArtifacts">Fichiers (<span id="artifactsCount">0</span>)</button>
+                    <button class="filter-tab tab-trash" data-filter="trash" id="tabTrash">Corbeille (<span id="trashCount">0</span>)</button>
+                </div>
+
+                <!-- CONTRÔLES ARBORESCENCE (TOUT DÉPLIER / REPLIER) -->
+                <div class="tree-controls-bar" id="treeControlsBar">
+                    <span id="projectsCountLabel">0 projets</span>
+                    <div class="tree-controls-btns">
+                        <button id="btnExpandAllProjects" class="tree-action-btn">Tout déplier</button>
+                        <span class="tree-divider">•</span>
+                        <button id="btnCollapseAllProjects" class="tree-action-btn">Tout replier</button>
+                    </div>
+                </div>
+
+                <!-- BARRE D'ACTIONS GROUPÉES (MULTI-SÉLECTION) -->
+                <div class="selection-bar" id="selectionBar" style="display: none;">
+                    <div class="selection-info">
+                        <span id="selectedCount">0</span> sélectionnée(s)
+                    </div>
+                    <div class="selection-actions">
+                        <button id="btnBulkDelete" class="bulk-btn delete-btn" title="Supprimer la sélection">Supprimer</button>
+                        <button id="btnBulkCancel" class="bulk-btn cancel-btn" title="Annuler">Annuler</button>
+                    </div>
+                </div>
+
+                <!-- BANDEAU CORBEILLE (VIDER LA CORBEILLE) -->
+                <div class="trash-banner" id="trashBanner" style="display: none;">
+                    <span>Corbeille locale</span>
+                    <button id="btnEmptyTrash" class="empty-trash-btn">Vider la corbeille</button>
+                </div>
+            </div>
+
+            <!-- LISTE DES CONVERSATIONS / ARBORESCENCE -->
+            <div class="sidebar-list-container" id="conversationsList">
+                <div class="loading-state">
+                    <div class="spinner"></div>
+                    <p>Chargement des sessions...</p>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="footer-left">
+                    <button id="refreshBtn" class="footer-btn" title="Actualiser la liste">
+                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="23 4 23 10 17 10"></polyline>
+                            <polyline points="1 20 1 14 7 14"></polyline>
+                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                        </svg>
+                        Actualiser
+                    </button>
+                    <button id="toggleSelectModeBtn" class="footer-btn" title="Mode multi-sélection">
+                        Sélectionner
+                    </button>
+                </div>
+                <div class="brain-dir-label" id="brainDirDisplay" title="Dossier des conversations">
+                    ~/.gemini/antigravity/brain
+                </div>
+            </div>
+        </aside>
+
+        <!-- ZONE CENTRALE (MAIN CONTENT) -->
+        <main class="main-content">
+            <!-- HEADER DE SESSION -->
+            <header class="main-header" id="sessionHeader" style="display: none;">
+                <div class="session-meta">
+                    <div class="session-title-wrapper">
+                        <button id="headerPinBtn" class="pin-star-btn" title="Épingler cette conversation">📌</button>
+                        <h1 id="activeTitle" class="session-title" title="Cliquer pour renommer">Sélectionnez une session</h1>
+                        <button id="headerRenameBtn" class="icon-btn edit-title-btn" title="Renommer la session">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 20h9"></path>
+                                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                            </svg>
+                        </button>
+                        <span id="activeProjectBadge" class="session-project-badge" title="Projet (cliquer pour changer)">📁 Projet</span>
+                        <span id="activeDate" class="session-date-badge">--</span>
+                    </div>
+                    <div id="activePromptSubtitle" class="session-prompt-subtitle" style="display: none;"></div>
+                    <div class="session-uuid-row">
+                        <span class="session-id-label">UUID:</span>
+                        <code id="activeUuid" class="session-uuid">--</code>
+                        <button id="copyUuidBtn" class="icon-btn" title="Copier l'UUID">
+                            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                        </button>
+                        <span class="header-divider">|</span>
+                        <span class="token-stat" id="tokenStatBadge">0 tokens</span>
+                    </div>
+                </div>
+
+                <div class="header-actions">
+                    <!-- TABS VUE CHAT / FICHIERS -->
+                    <div class="view-switch-tabs">
+                        <button class="view-tab active" id="viewChatTab" data-view="chat">
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                            </svg>
+                            Chat (<span id="turnsCount">0</span>)
+                        </button>
+                        <button class="view-tab" id="viewArtifactsTab" data-view="artifacts">
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                            </svg>
+                            Fichiers (<span id="activeArtifactsCount">0</span>)
+                        </button>
+                    </div>
+
+                    <div class="action-buttons">
+                        <button id="openFolderBtn" class="action-btn" title="Ouvrir dans l'Explorateur Windows">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                            </svg>
+                            Dossier
+                        </button>
+                        <button id="exportMarkdownBtn" class="action-btn" title="Exporter en Markdown">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            Export
+                        </button>
+                        <button id="headerDeleteBtn" class="action-btn btn-danger" title="Mettre à la corbeille">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="3 6 5 6 21 6"></polyline>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                            Supprimer
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- OPTIONS DE VISIBILITÉ DU CHAT -->
+            <div class="chat-display-options" id="chatDisplayOptions" style="display: none;">
+                <label class="toggle-option">
+                    <input type="checkbox" id="toggleThinking" checked>
+                    <span>Afficher Pensée</span>
+                </label>
+                <button id="btnToggleAllThinking" class="mini-text-btn" title="Tout déplier ou tout replier les pensées">
+                    Tout déplier les pensées
+                </button>
+                <div class="option-separator"></div>
+                <label class="toggle-option">
+                    <input type="checkbox" id="toggleTools" checked>
+                    <span>Afficher Outils exécutés</span>
+                </label>
+                <label class="toggle-option">
+                    <input type="checkbox" id="toggleSystem">
+                    <span>Messages Système</span>
+                </label>
+            </div>
+
+            <!-- VUE : CONVERSATION (CHAT) -->
+            <div class="chat-viewport" id="chatViewport">
+                <div class="welcome-placeholder" id="welcomePlaceholder">
+                    <div class="welcome-card">
+                        <div class="welcome-icon">🌌</div>
+                        <h2>Antigravity Offline Studio</h2>
+                        <p>Visualisez, gérez, organisez par projet et explorez vos conversations locales en toute fluidité.</p>
+                        <div class="welcome-tips">
+                            <div class="tip-item">
+                                <span class="tip-badge">1</span>
+                                <div>Cliquez sur un <strong>Projet 📁</strong> pour développer ou replier ses sessions</div>
+                            </div>
+                            <div class="tip-item">
+                                <span class="tip-badge">2</span>
+                                <div>Triez facilement par <strong>Épinglées 📌</strong> ou par <strong>Date 🕒</strong></div>
+                            </div>
+                            <div class="tip-item">
+                                <span class="tip-badge">3</span>
+                                <div>Le raisonnement est replié par défaut pour accéder directement à la solution</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="messages-stream" id="messagesStream" style="display: none;">
+                    <!-- Rempli dynamiquement -->
+                </div>
+            </div>
+
+            <!-- VUE : ARTÉFACTS & FICHIERS -->
+            <div class="artifacts-viewport" id="artifactsViewport" style="display: none;">
+                <div class="artifacts-layout">
+                    <div class="artifacts-sidebar" id="artifactsFileList"></div>
+                    <div class="artifacts-preview" id="artifactsFilePreview">
+                        <div class="preview-empty">Sélectionnez un fichier pour afficher son contenu</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BARRE DE CHAT BAS DE PAGE (DÉSACTIVÉE HORS-LIGNE) -->
+            <footer class="offline-chat-bar">
+                <div class="offline-input-mock">
+                    <div class="mock-lock-icon">🔒</div>
+                    <div class="mock-text">
+                        Mode Hors-Ligne (Lecture & Gestion) — Vos données restent locales. Relancez Antigravity avec Internet pour envoyer de nouvelles requêtes.
+                    </div>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <!-- MODALE DE RENOMMAGE -->
+    <div class="modal-overlay" id="renameModal" style="display: none;">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Renommer la conversation</h3>
+                <button class="modal-close-btn" id="renameModalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <label for="renameInput">Titre personnalisé :</label>
+                <input type="text" id="renameInput" placeholder="Ex: Mon application web React">
+            </div>
+            <div class="modal-footer">
+                <button class="action-btn" id="renameModalReset">Réinitialiser</button>
+                <div style="display: flex; gap: 8px;">
+                    <button class="action-btn" id="renameModalCancel">Annuler</button>
+                    <button class="action-btn btn-primary" id="renameModalSave">Enregistrer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE DE CHANGEMENT DE PROJET -->
+    <div class="modal-overlay" id="projectModal" style="display: none;">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Changer le projet associé</h3>
+                <button class="modal-close-btn" id="projectModalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <label for="projectModalInput">Nom du projet :</label>
+                <input type="text" id="projectModalInput" placeholder="Ex: SpyKlavier, Ia_Local, Champibad..." list="projectSuggestions">
+                <datalist id="projectSuggestions"></datalist>
+            </div>
+            <div class="modal-footer">
+                <button class="action-btn" id="projectModalReset">Auto-détection</button>
+                <div style="display: flex; gap: 8px;">
+                    <button class="action-btn" id="projectModalCancel">Annuler</button>
+                    <button class="action-btn btn-primary" id="projectModalSave">Enregistrer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE DE CONFIRMATION DE SUPPRESSION -->
+    <div class="modal-overlay" id="confirmDeleteModal" style="display: none;">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="confirmDeleteTitle">Supprimer la conversation ?</h3>
+                <button class="modal-close-btn" id="confirmDeleteClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmDeleteMessage">Voulez-vous déplacer cette conversation dans la Corbeille ?</p>
+                <p style="font-size: 11.5px; color: #8b949e; margin-top: 8px;">Vous pourrez la restaurer ou la vider définitivement à tout moment.</p>
+            </div>
+            <div class="modal-footer">
+                <button class="action-btn" id="confirmDeleteCancel">Annuler</button>
+                <button class="action-btn btn-danger" id="confirmDeleteConfirm">Confirmer</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
