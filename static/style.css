@@ -1648,3 +1648,11 @@ body {
 ::-webkit-scrollbar-thumb:hover {
     background: #484f58;
 }
+
+.main-header { gap: .75rem; }
+.session-title { font-size: clamp(1.1rem, 3vw, 1.55rem); letter-spacing: -.022em; overflow-wrap: anywhere; }
+.sidebar-header { border-bottom: 1px solid var(--border, #374457); }
+.brand-subtitle { line-height: 1.45; }
+.sidebar-filter-tabs { flex-wrap: wrap; }
+.sidebar-filter-tabs button { min-height: 36px; }
+.app-layout :where(button, a, input, select):focus-visible { outline: 2px solid #a1bfff; outline-offset: 2px; }
