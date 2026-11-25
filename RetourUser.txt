@@ -1,1 +1,23 @@
 Probleme d'affichage developper une categorie n'affiche plus rien, plein de trucs sans titre vide cliquable, revoir ca
+
+---
+## Statut du traitement (2026-11-25)
+
+### Ce qui a été fait
+1. **Correction de l'affichage lors du dépliage des catégories (`static/style.css`, `static/app.js`)** :
+   - Ajout de `min-height: 0;` sur `.sidebar-list-container` et `flex-shrink: 0;` sur `.project-group` et `.conv-item` dans `static/style.css` pour empêcher Flexbox d'écraser et de tronquer `.project-group-items` lors du dépliage d'une catégorie.
+   - Remplacement des `onclick="toggleProjectGroup(...)"` et `onclick="...promptRename(...)"` en ligne dans `static/app.js` par des attributs `data-group` / `data-action` / `data-id` et un écouteur délégué unique sur `conversationsList`, ainsi qu'une recherche sécurisée des `.project-group` par comparaison exacte de `dataset.group` (évitant les cassures sur apostrophes/antislashs) et l'ajout de `auto_title` / `custom_title` au filtre de recherche.
+2. **Correction des éléments sans titre / vides / mal catégorisés (`server.py`)** :
+   - Décodage JSON ligne par ligne dans `detect_project_for_folder` (avec déséchappement sûr des lignes JSON tronquées sans casser `\\new_app`), correction du bloc multi-lignes `Active Workspaces:` (toutes les puces `- ...` consécutives), distinction entre chemins décodés (`\new_app`, `\node_modules`) et chaînes doublement échappées (`\\Reste\\...\n...`), nettoyage des délimiteurs externes sans supprimer les `]` / `'` légitimes en fin de nom (`MyApp [v2]`, `Foo'`, `O'Connor_App`), troncature des queues de commandes shell (`&&`, `||`, `|`, `;`) et filtrage des lettres de lecteur isolées (`e:`) / queues de prose.
+   - Exclusion des dossiers utilitaires vides (ex. `tempmediaStorage` sans log exploitable ni artefact).
+   - Extraction de titres et aperçus (`prompt_preview`) non vides pour les sessions sans `USER_INPUT` (`PLANNER_RESPONSE`, `SYSTEM_MESSAGE` nettoyé de son préambule, `GENERIC`, ou artefacts `task.md`/`implementation_plan.md`/`walkthrough.md`), avec repli garanti sur `Session <8_chars>` (jamais de titre vide).
+   - Suppression de l'écrasement de `display_title` par `project` dans `/api/conversations` et `/api/conversation/<id>` afin de conserver un titre distinct du badge/dossier projet.
+3. **Tests automatisés (`tests/test_server.py`)** :
+   - Ajout de 12 tests `unittest` couvrant la détection de projets Windows (y compris dossiers `\n...`, `Active Workspaces:` multi-lignes, crochets/apostrophes, queues `&&`), le rejet du bruit de regex, l'API HTTP (`/api/conversations` et `/api/conversation/<id>`) et des garde-fous CSS/JS. Tous passent (`python -B -m unittest discover -s tests -v` : 12/12 OK), et un contrôle en lecture seule sur `C:\Users\JulesR\.gemini\antigravity\brain` confirme 0 titre vide, 0 dossier `tempmediaStorage` listé et 0 nom de projet corrompu (159 sessions, 37 projets propres).
+
+### Ce qui n'est pas possible / bloqué
+- Aucun blocage technique : tous les points signalés sont résolus localement.
+
+### Remarques utiles
+- La vérification visuelle interactive complète dans un navigateur n'a pas été exécutée manuellement ; la structure CSS/JS et les réponses JSON du serveur ont été validées par tests automatisés et contrôle sur les données locales réelles.
+- Conformément à R3, aucune opération Git distante (`push`, tag ou release) n'a été effectuée.

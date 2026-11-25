@@ -247,7 +247,14 @@ document.addEventListener("DOMContentLoaded", () => {
             if (state.filterType === "artifacts" && !item.has_artifacts) return false;
 
             if (query) {
-                const combined = (item.title + " " + item.id + " " + item.project + " " + (item.prompt_preview || "")).toLowerCase();
+                const combined = (
+                    (item.title || "") + " " +
+                    (item.auto_title || "") + " " +
+                    (item.custom_title || "") + " " +
+                    item.id + " " +
+                    (item.project || "") + " " +
+                    (item.prompt_preview || "")
+                ).toLowerCase();
                 return combined.includes(query);
             }
             return true;
@@ -337,7 +344,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const isPinnedCollapsed = state.collapsedProjects.has("__PINNED__") ? "collapsed" : "";
             html += `
                 <div class="project-group pinned-group ${isPinnedCollapsed}" data-group="__PINNED__">
-                    <div class="project-group-header" onclick="toggleProjectGroup('__PINNED__')">
+                    <div class="project-group-header" data-group="__PINNED__">
                         <div class="project-header-left">
                             <span class="tree-chevron">▾</span>
                             <span class="project-folder-icon">📌</span>
@@ -359,7 +366,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             html += `
                 <div class="project-group ${isCollapsed}" data-group="${escapeHtml(pName)}">
-                    <div class="project-group-header" onclick="toggleProjectGroup('${escapeHtml(pName)}')">
+                    <div class="project-group-header" data-group="${escapeHtml(pName)}">
                         <div class="project-header-left">
                             <span class="tree-chevron">▾</span>
                             <span class="project-folder-icon">📁</span>
@@ -385,24 +392,24 @@ document.addEventListener("DOMContentLoaded", () => {
         const artifactBadge = conv.has_artifacts ? `<span class="badge badge-artifact">Fichiers</span>` : "";
         const stepsBadge = `<span class="badge badge-steps">${conv.step_count} étapes</span>`;
         const isChecked = state.selectedIds.has(conv.id) ? "checked" : "";
-        const showCheckbox = state.selectMode ? `<input type="checkbox" class="conv-checkbox" data-id="${conv.id}" ${isChecked}>` : '';
+        const showCheckbox = state.selectMode ? `<input type="checkbox" class="conv-checkbox" data-id="${escapeHtml(conv.id)}" ${isChecked}>` : '';
         const isTrashView = state.filterType === "trash";
 
         const quickActions = isTrashView ? `
             <div class="conv-quick-actions">
-                <button class="quick-btn" title="Restaurer" onclick="event.stopPropagation(); restoreConversation('${conv.id}')">↩️</button>
-                <button class="quick-btn quick-delete" title="Supprimer définitivement" onclick="event.stopPropagation(); promptDelete('${conv.id}', true)">🗑️</button>
+                <button class="quick-btn" title="Restaurer" data-action="restore" data-id="${escapeHtml(conv.id)}">↩️</button>
+                <button class="quick-btn quick-delete" title="Supprimer définitivement" data-action="delete-perm" data-id="${escapeHtml(conv.id)}">🗑️</button>
             </div>
         ` : `
             <div class="conv-quick-actions">
-                <button class="quick-btn" title="${conv.is_pinned ? 'Désépingler' : 'Épingler'}" onclick="event.stopPropagation(); togglePin('${conv.id}')">📌</button>
-                <button class="quick-btn" title="Renommer" onclick="event.stopPropagation(); promptRename('${conv.id}', '${escapeHtml(conv.title)}')">✏️</button>
-                <button class="quick-btn quick-delete" title="Mettre à la corbeille" onclick="event.stopPropagation(); promptDelete('${conv.id}', false)">🗑️</button>
+                <button class="quick-btn" title="${conv.is_pinned ? 'Désépingler' : 'Épingler'}" data-action="pin" data-id="${escapeHtml(conv.id)}">📌</button>
+                <button class="quick-btn" title="Renommer" data-action="rename" data-id="${escapeHtml(conv.id)}">✏️</button>
+                <button class="quick-btn quick-delete" title="Mettre à la corbeille" data-action="delete" data-id="${escapeHtml(conv.id)}">🗑️</button>
             </div>
         `;
 
         return `
-            <div class="conv-item ${isActive} ${isCustom} ${isPinnedClass}" data-id="${conv.id}">
+            <div class="conv-item ${isActive} ${isCustom} ${isPinnedClass}" data-id="${escapeHtml(conv.id)}">
                 ${showCheckbox}
                 <div class="conv-content">
                     <div class="conv-title-row">
@@ -428,6 +435,7 @@ document.addEventListener("DOMContentLoaded", () => {
         container.querySelectorAll(".conv-item").forEach(el => {
             el.addEventListener("click", (e) => {
                 if (e.target.classList.contains("conv-checkbox")) return;
+                if (e.target.closest(".conv-quick-actions")) return;
                 const id = el.dataset.id;
                 selectConversation(id);
             });
@@ -443,6 +451,40 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    // Délégation des clics sur les en-têtes de groupes projets et les actions rapides (enregistrée une seule fois)
+    conversationsList.addEventListener("click", (e) => {
+        const quickBtn = e.target.closest(".quick-btn[data-action]");
+        if (quickBtn) {
+            e.stopPropagation();
+            const action = quickBtn.dataset.action;
+            const id = quickBtn.dataset.id;
+            if (!id) return;
+            if (action === "rename") {
+                const conv = state.conversations.find(c => c.id === id);
+                promptRename(id, conv ? conv.title : "");
+            } else if (action === "pin") {
+                togglePin(id);
+            } else if (action === "delete") {
+                promptDelete(id, false);
+            } else if (action === "delete-perm") {
+                promptDelete(id, true);
+            } else if (action === "restore") {
+                restoreConversation(id);
+            }
+            return;
+        }
+
+        const header = e.target.closest(".project-group-header");
+        if (header) {
+            const groupName = header.dataset.group !== undefined
+                ? header.dataset.group
+                : (header.closest(".project-group") ? header.closest(".project-group").dataset.group : "");
+            if (groupName) {
+                toggleProjectGroup(groupName);
+            }
+        }
+    });
+
     // Toggle d'un groupe projet
     window.toggleProjectGroup = function(groupName) {
         if (state.collapsedProjects.has(groupName)) {
@@ -450,10 +492,11 @@ document.addEventListener("DOMContentLoaded", () => {
         } else {
             state.collapsedProjects.add(groupName);
         }
-        const groupEl = document.querySelector(`.project-group[data-group="${CSS.escape(groupName)}"]`);
-        if (groupEl) {
-            groupEl.classList.toggle("collapsed");
-        }
+        document.querySelectorAll(".project-group").forEach(groupEl => {
+            if (groupEl.dataset.group === groupName) {
+                groupEl.classList.toggle("collapsed");
+            }
+        });
     };
 
     // Tout déplier / tout replier les dossiers projets
