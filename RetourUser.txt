@@ -1,0 +1,1 @@
+Probleme d'affichage developper une categorie n'affiche plus rien, plein de trucs sans titre vide cliquable, revoir ca
